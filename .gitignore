@@ -7,3 +7,6 @@ output/
 *.iml
 .DS_Store
 dist/*.jar
+*.class
+.vscode/
+*.log

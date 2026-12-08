@@ -1,0 +1,86 @@
+{
+  "policies": [
+    {
+      "id": "P1",
+      "effect": "PERMIT",
+      "description": "Дәрігер жұмыс уақытында оқиды",
+      "condition": {
+        "and": [
+          {
+            "attribute": "role",
+            "operator": "eq",
+            "value": "doctor"
+          },
+          {
+            "attribute": "action",
+            "operator": "eq",
+            "value": "read"
+          },
+          {
+            "attribute": "time",
+            "operator": "time_between",
+            "values": [
+              "08:00",
+              "18:00"
+            ]
+          },
+          {
+            "not": {
+              "attribute": "device",
+              "operator": "eq",
+              "value": "unknown"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "P2",
+      "effect": "PERMIT",
+      "description": "Әкімші корпоративтік құрылғыдан кіреді",
+      "condition": {
+        "and": [
+          {
+            "attribute": "role",
+            "operator": "eq",
+            "value": "admin"
+          },
+          {
+            "attribute": "device",
+            "operator": "eq",
+            "value": "corporate"
+          }
+        ]
+      }
+    },
+    {
+      "id": "P3",
+      "effect": "DENY",
+      "description": "Белгісіз орыннан кіруге тыйым",
+      "condition": {
+        "attribute": "location",
+        "operator": "eq",
+        "value": "unknown"
+      }
+    },
+    {
+      "id": "P4",
+      "effect": "DENY",
+      "description": "Стажерге жоюға тыйым",
+      "condition": {
+        "and": [
+          {
+            "attribute": "role",
+            "operator": "eq",
+            "value": "intern"
+          },
+          {
+            "attribute": "action",
+            "operator": "eq",
+            "value": "delete"
+          }
+        ]
+      }
+    }
+  ]
+}

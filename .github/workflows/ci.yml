@@ -1,0 +1,50 @@
+name: Java CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: JDK ${{ matrix.java }} / Maven verify
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        java: ['17', '21']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+      - name: Compile, run JUnit and package
+        run: mvn -B -ntp clean verify
+      - name: Smoke-test the runnable JAR
+        shell: bash
+        run: |
+          java -jar target/abac-policy-engine-1.1.0-all.jar
+          java -jar target/abac-policy-engine-1.1.0-all.jar --hospital
+          python3 - <<'PY'
+          import json, sqlite3
+          from collections import Counter
+          rows = json.load(open('output/audit.json', encoding='utf-8'))
+          assert Counter(r['effect'] for r in rows) == {'PERMIT': 3, 'DENY': 5}
+          with sqlite3.connect('output/audit.db') as db:
+              assert db.execute('SELECT COUNT(*) FROM audit_records').fetchone()[0] == 8
+          PY
+      - name: Preserve test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-jdk-${{ matrix.java }}
+          path: target/surefire-reports/
+      - name: Upload runnable application
+        uses: actions/upload-artifact@v4
+        with:
+          name: abac-jdk-${{ matrix.java }}
+          path: |
+            target/*-all.jar
+            policies*.json
+            data/*.json

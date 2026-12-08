@@ -1,170 +1,162 @@
-# ABAC Policy Engine — жеке жоба
+# ABAC Policy Engine — 14-нұсқа
 
-Java 17 + Maven. Саясаттарды JSON-нан оқитын, AND/OR/NOT ағашын бағалайтын,
-шешімдерді SQLite аудит журналына сақтайтын консольдік жүйе.
-Домен: ауруханадағы медициналық жазбаларға қолжетімділікті басқарудың оқу моделі.
+[![Java CI](https://github.com/nurbek-rgb/abac-nurbek-v14/actions/workflows/ci.yml/badge.svg)](https://github.com/nurbek-rgb/abac-nurbek-v14/actions/workflows/ci.yml)
 
+**Ауруханадағы жазбаларға қолжетімділікті атрибуттар арқылы басқарудың консольдік оқу жобасы.**
+Java 17+, Maven, SQLite/JDBC, JSON, Stream API, ExecutorService және JUnit 5.
 
-## Жылдам іске қосу
+Зерттеу ұйымы — **University Medical Center (UMC)**. Қозғалтқыш қызметкер рөлін,
+бөлімін, құрылғысын, әрекетін, уақытын және шұғыл жағдайын тексеріп, **PERMIT / DENY**
+шешімін себебімен береді. Ережелер Java кодында бекітілмейді: олар JSON-нан оқылады.
+Нақты ұйымның ішкі деректері/пациент деректері қолданылмаған; H1–H5 — оқу моделінің ережелері.
+[Зерттеу](docs/research.md) · [Талаптар мен бағалау](docs/requirements.md) · [Қорғау](docs/defense.md)
 
-ZIP-ті толық шығарыңыз. Java 17 немесе жоғары нұсқа қажет (`java -version`).
-Дайын JAR ішіне тәуелділіктер енгізілген; демоға Maven/интернет қажет емес.
+## Іске қосу
 
-Windows:
-
-```bat
-run.bat
-run.bat --hospital
-```
-
-Linux/macOS:
+**JDK 17 немесе жоғары**, **Maven 3.8.6 немесе жоғары** керек. Алғашқы build тәуелділіктерді
+интернеттен жүктейді. Командаларды `pom.xml` орналасқан папкада орындаңыз.
 
 ```bash
-sh run.sh
-sh run.sh --hospital
-```
-
-Бірінші команда алты қауіпсіздік сценарийін шығарады. Соңғы сценарийде
-`device` жоқ → **DENY**. Екінші команда сегіз аурухана сұранысын төрт worker арқылы
-өңдеп, `output/audit.db`, `output/audit.csv`, `output/audit.json` жасайды.
-Жаңа бос output үшін нәтиже: **3 PERMIT, 5 DENY**, H3 шұғыл рұқсаты — 1.
-Қайталап іске қоссаңыз, SQLite журналына жаңа жазбалар қосылады; есеп барлық іске қосуды қамтиды.
-Нәтижелердің экрандағы реті сұраныс ретімен, аудит ID реті worker аяқталуына байланысты.
-
-## IntelliJ IDEA / Maven
-
-1. ZIP-ті шығарып, ішіндегі **pom.xml** файлын Open as Project арқылы ашыңыз.
-2. Project SDK және Maven Runner JRE ретінде JDK 17 таңдаңыз.
-3. Maven тәуелділіктерін жүктеңіз. Working directory — `pom.xml` тұрған папка.
-4. `kz.abac.Main.main()` немесе `kz.abac.HospitalDemo.main()` іске қосыңыз.
-
-```bash
+git clone https://github.com/nurbek-rgb/abac-nurbek-v14.git
+cd abac-nurbek-v14
+java -version
+mvn -version
 mvn clean verify
-mvn compile exec:java
-mvn compile exec:java -Dexec.mainClass=kz.abac.HospitalDemo
+java -jar target/abac-policy-engine-1.1.0-all.jar
 java -jar target/abac-policy-engine-1.1.0-all.jar --hospital
 ```
 
-Өз файлдарыңызбен:
+Қысқа командалар:
+
+| Орта | Негізгі 6 сценарий | Ауруханадағы 8 сұраныс |
+|---|---|---|
+| Windows CMD | `run.bat` | `run.bat --hospital` |
+| Windows PowerShell | `.\run.bat` | `.\run.bat --hospital` |
+| Linux / macOS | `sh run.sh` | `sh run.sh --hospital` |
+
+JAR жоқ болса, launcher алдымен Maven тексеруімен жинайды. Java кодын өзгерткеннен
+кейін **`mvn clean verify` арқылы қайта жинаңыз**. Саясат JSON файлдары әр іске қосуда қайта оқылады.
+
+### IntelliJ IDEA
+
+1. File → Open → репозиторийдің **pom.xml** файлын жоба ретінде ашыңыз.
+2. Project SDK және Maven Runner JRE → **JDK 17+**; Maven жобасын reload жасаңыз.
+3. `src/main/java/kz/abac/Main.java` немесе `HospitalDemo.java` → Run.
+4. Working directory — `pom.xml` тұрған папка.
+
+Maven арқылы екі entry point та қолжетімді:
 
 ```bash
-java -jar dist/abac-policy-engine-1.1.0-all.jar policies.json
-java -jar dist/abac-policy-engine-1.1.0-all.jar --hospital policies-hospital.json data/requests-hospital.json output
+mvn compile exec:java
+mvn compile exec:java -Dexec.mainClass=kz.abac.HospitalDemo
 ```
 
-## Қауіпсіздік ережесі
+### Өз сұраныстарыңмен
 
-Ескі нұсқада missing → false → NOT → true болатын. Жаңа нұсқада шарттың ішкі
-нәтижесі `TRUE`, `FALSE`, `INDETERMINATE`. Жоқ/бос атрибут, жоқ `valueAttribute`
-және жарамсыз сұраныс уақыты — `INDETERMINATE` (U). `NOT(U) = U`.
-Сыртқы `evaluate(ctx)` boolean әдісі тек TRUE үшін true қайтарады.
+```bash
+java -jar target/abac-policy-engine-1.1.0-all.jar policies.json
+java -jar target/abac-policy-engine-1.1.0-all.jar --hospital policies-hospital.json data/requests-hospital.json output/demo-01
+```
 
-| Шарт | Нәтиже |
-|---|---|
-| NOT TRUE / NOT FALSE / NOT U | FALSE / TRUE / U |
-| FALSE AND U / TRUE AND U | FALSE / U |
-| TRUE OR U / FALSE OR U | TRUE / U |
+`--hospital` соңындағы аргументтер: саясат файлы, сұраныстар файлы, нәтижелер папкасы.
+Жаңа папкада **3 PERMIT, 5 DENY**, SQLite-де **8 жазба**, H3 арқылы шұғыл рұқсат **1** болады.
+Қайта орындағанда журналға қосылады: **16 жазба**. Экран «осы іске қосу» және «жиналған аудит»
+нәтижесін бөлек көрсетеді. CSV/JSON бүкіл жиналған журналдан қайта жасалады.
 
-`OR` ішіндегі толық дәлелденген балама рұқсатты сақтайды: `role=doctor OR device=corporate`
-үшін role=doctor жеткілікті. Барлық көрсетілген атрибутты міндетті ету керек болса, оларды
-`AND` арқылы міндеттеңіз. Қатысы жоқ тармақтың жетіспейтін атрибуты бүкіл сұранысты автоматты түрде бұғаттамайды.
+## Экран суреттері
 
-| Саясаттарды біріктіру | Қорытынды |
-|---|---|
-| Нақты сәйкес DENY бар | DENY |
-| DENY шарты U, сәйкес болуы мүмкін | DENY, тіпті басқа PERMIT болса да |
-| Осындай DENY жоқ, кемінде бір дәлелденген PERMIT бар | PERMIT |
-| Тек U PERMIT бар немесе ешбір саясат сәйкес емес | DENY |
-| Бағалау қатесі / null сұраныс | DENY |
+Төмендегі суреттер — нақты Java/Maven орындау журналдарының оқуға ыңғайланған көрінісі.
+Бұл консольдік жоба; веб-интерфейс көрсетілмейді. Толық мәтіндер [verification/current](docs/verification/current/)
+ішінде, қайта түсіру құралы — [capture-screenshots.py](scripts/capture-screenshots.py).
 
-Бұл — жобаның құжатталған fail-closed ережесі; толық XACML іске асырылымы емес.
-`AuditedEngine` аудитті сақтай алмаса, exception шығарып, PERMIT нәтижесін қайтармайды.
+### Қолжетімділік шешімдері
+
+![Алты нақты ABAC сценарийі](docs/screenshots/main-demo.png)
+
+### SQLite аудиті және Stream есебі
+
+![Аурухана демосы: 3 PERMIT және 5 DENY](docs/screenshots/hospital-demo.png)
+
+### JUnit тексеруі
+
+![102 JUnit тесті: 0 қате](docs/screenshots/maven-verify.png)
 
 ## Құрылым
 
 ```text
-src/main/java/kz/abac/       қозғалтқыш, түйіндер, loader, demo, batch
-src/main/java/kz/abac/audit/ аудит, Stream есептері, CSV/JSON
+src/main/java/kz/abac/       саясат қозғалтқышы, ережелер, loaders, демо, batch
+src/main/java/kz/abac/audit/ аудит моделі, Stream статистикасы, CSV/JSON экспорт
 src/main/java/kz/abac/repo/  Repository<T>, memory және SQLite CRUD
-src/test/java/              JUnit 5: бұрынғы және жаңа тесттер
-policies.json               негізгі төрт демонстрациялық саясат
+src/test/java/kz/abac/      JUnit 5 тесттері
+data/                      JSON сұраныстар, NOT қауіпсіздік мысалы
+docs/research.md            ұйымды зерттеу, акторлар, талаптардың негізі
+docs/requirements.md        100 балдық рубрика мен технологиялар картасы
+docs/uml/                   Use Case / Class / Sequence: PNG + PlantUML
+docs/db/                    SQLite схемасы: PNG + SQL + PlantUML
+docs/screenshots/           нақты орындау нәтижелерінің суреттері
+docs/verification/current/ нақты тест және демо журналдары
+docs/defense.md             баяндама, демо және сұрақ–жауап
+.github/workflows/ci.yml    Java 17/21 CI
+policies.json               негізгі P1–P4 демонстрациялық саясаттар
 policies-hospital.json      H1–H5 аурухана саясаты
-data/                      JSON сұраныстар және қауіпсіздік мысалы
-docs/                      зерттеу, талаптар, қауіпсіздік есебі, қорғау
-docs/uml/                  Use Case, Class, Sequence PNG + PlantUML
-docs/db/                   SQLite схема PNG + SQL + PlantUML
-docs/verification/         нақты тест және демо нәтижелері
-dist/                      іске қосуға дайын JAR (ZIP ішінде)
+pom.xml                    Maven конфигурациясы
+run.bat / run.sh            іске қосу
+.gitignore                 target/, .idea/, *.class, output/ және т.б.
 ```
 
-## Фото талаптарына сәйкестік
+## Суреттегі міндетті технологиялар
 
-| Талап | Нақты іске асырылған бөлік |
+| Талап | Нақты іске асыру |
 |---|---|
-| ООП | RuleNode интерфейсі, төрт іске асыруы, private final өрістер, интерфейстерді іске асыру, exception класының мұрагерлігі, полиморфизм |
-| Коллекциялар, Generics | List саясаттар/нәтижелер; Set ID/рөлдер; Map атрибуттар/есеп; Repository<T> |
-| Stream API | AuditStats топтастыру/санау; Repository.findWhere; CSV жолдарын құру |
-| SQLite + JDBC | SqliteAuditRepository: CREATE, INSERT, SELECT, UPDATE, DELETE; PreparedStatement |
+| ООП | RuleNode интерфейсі, төрт іске асыруы, полиморфизм; private final; exception мұрагерлігі |
+| Коллекциялар және Generics | List саясаттар/нәтижелер, Set ID/рөлдер, Map атрибуттар, Repository<T> |
+| Stream API | AuditStats: filter/count/groupingBy; Repository.findWhere; CSV/JSON mapping |
+| SQLite + JDBC + CRUD | SqliteAuditRepository: INSERT, SELECT, UPDATE, DELETE; PreparedStatement |
 | Файлдар | PolicyLoader/RequestLoader JSON оқу; AuditExporter CSV/JSON жазу |
-| Көпағындылық | BatchEvaluator: ExecutorService, Future, 1–64 worker, рет пен shutdown сақтау |
-| Maven + JUnit | pom.xml, src/main/java, src/test/java; нақты нәтиже docs/verification/RESULTS.md ішінде |
-| Соло жұмыс | Бір авторға арналған кезеңдер, branch/PR үлгісі docs/solo-work.md ішінде |
-| Зерттеу, UML, ДҚ схемасы, қорғау | docs/research.md, docs/uml, docs/db, docs/defense.md |
+| Көпағындылық | BatchEvaluator: ExecutorService + Future; synchronized аудит |
+| Maven + JUnit | **102 тест өтті**, стандарт src құрылымы, тест жоқ болса build тоқтайды |
+| Branch / Pull Request | feat/coursework-compliance; GitHub Actions; [жұмыс тәртібі](docs/solo-work.md) |
+| Зерттеу, UML, ДҚ, қорғау | docs/research.md, docs/uml, docs/db, docs/defense.md |
 
-Фотода оң жақ бағанның бір бөлігі кесілген. `docs/requirements.md` көрінетін талаптар
-мен қабылданған жорамалдарды бөлек көрсетеді. GitHub commit/branch/PR талаптары —
-нақты репозиторийдегі жұмыс; олар файлдармен орындалды деп есептелмейді.
+Суреттің оң жағы қиылған; көрінген талаптар мен қабылданған жорамалдар [requirements.md](docs/requirements.md) ішінде.
 
-# Шешілетін мәселе
+## UML және деректер қоры
 
-## Мәселе
+[Use Case](docs/uml/use-case.png) · [Class](docs/uml/class.png) · [Sequence](docs/uml/sequence.png) ·
+[SQLite схемасы](docs/db/schema.png) · [Кодпен сәйкестік кестесі](docs/uml/README.md)
 
-Ауруханада науқастың электронды жазбасын көптеген қызметкер ашады: дәрігер, мейірбике, тіркеуші, стажер. Қарапайым рөлге негізделген (RBAC) жүйеде «дәрігер» рөлі барлық науқастың жазбасын көре алады. Нәтижесінде:
+Әр PNG-нің өңделетін `.puml` бастапқы файлы жанында сақталған.
+Дерекқорда бір `audit_records` кестесі бар: id, timestamp, attributes_json, effect, policy_id, reason.
+Пациенттің медициналық карталарын сақтайтын кестелер жоқ; сұраныстың атрибуттары ғана аудитке жазылады.
 
-1. **Рұқсатсыз қарау (snooping).** Дәрігер өз емдемейтін науқастың (таныс, әріптес, танымал адам) жазбасын тек қызығушылықтан ашуы мүмкін. Рөл бойынша бұл «рұқсат етілген», сондықтан жүйе тоқтатпайды.
-2. **Шұғыл жағдайда қатал тыйым.** Қатал ережелер өзге бөлімнің науқасына жедел көмек керек болғанда дәрігерді тоқтатып, емдеуді кешіктіруі мүмкін.
-3. **Контекстті ескермеу.** Түнде, белгісіз құрылғыдан немесе белгісіз орыннан кіру рөлге қарамай бірдей өңделеді.
+## Қауіпсіздік логикасы
 
-Яғни мәселе: *«кім» екені аз, «қандай жағдайда, қандай жазбаға, не үшін» екені маңызды.*
+- Нақты сәйкес DENY кез келген PERMIT-тен басым.
+- DENY шартын тексеруге дерек жетпесе, рұқсат берілмейді.
+- Шарттар `TRUE / FALSE / INDETERMINATE` қайтарады; **NOT(INDETERMINATE) = INDETERMINATE**.
+- Ешбір PERMIT дәлелденбесе → default DENY.
+- OR ішінде басқа толық дәлелденген TRUE тармағы рұқсат шартын қанағаттандыра алады.
+- AuditedEngine аудитті жаза алмаса, exception шығады, PERMIT қайтарылмайды.
 
-## Шешім
+`policies.json` ішіндегі NOT(device=unknown) — үш мәнді логиканың демонстрациясы;
+ол барлық бейтаныс device атауын шектейтін whitelist емес. Аурухана саясаттарында
+нақты **device=corporate** шарты қолданылады. Бұл толық XACML іске асыруы емес.
 
-Осы жобадағы ABAC қозғалтқышы рұқсатты рөл ғана емес, сұраныс атрибуттары бойынша береді:
+## Тексеру және GitHub тарихы
 
-| Мәселе | Шешім | Саясат |
-|---|---|---|
-| Басқа бөлімнің науқасын себепсіз қарау | қызметкердің бөлімі мен жазбаның бөлімін салыстыру (`department eq record_department`) | H1, H2 |
-| Шұғыл жағдайда кедергі | `emergency = true` болса, дәрігерге рұқсат (break-glass) | H3 |
-| Мейірбике түнде/уақыттан тыс кіруі | `time_between` | H2 |
-| Рөлге сай емес әрекет | мейірбикеге ем тағайындауға, тіркеушіге оқуға тыйым (DENY) | H4, H5 |
-| Атрибут жоқ / белгісіз | әдепкі тыйым | барлық саясат |
-| Шұғыл рұқсатты кейін тексеру | әр шешім SQLite аудит журналына жазылады, шұғыл рұқсаттар бөлек есепке шығады | `AuditedEngine`, `AuditStats` |
+`mvn clean verify`: **102 тест, 0 failures, 0 errors, 0 skipped**.
+[Нақты есеп](docs/verification/RESULTS.md), [Actions](https://github.com/nurbek-rgb/abac-nurbek-v14/actions).
+CI JDK 17/21-де тесттерді, дайын JAR-ды және SQLite/JSON нәтижесін тексереді.
 
-Жаңа мүмкіндік: **атрибутты атрибутпен салыстыру** (`valueAttribute`). Бұрын шарт тек тұрақты мәнмен салыстыратын, ал «дәрігердің бөлімі = жазбаның бөлімі» сияқты ереже мүмкін емес еді.
+Бұрынғы 38 commit 2026 жылғы қазан–қараша күндерімен сақталды. Жаңа түзетулер 2026-12-08 күні
+мағыналы commit-терге бөлінген; бұрынғы даталар өзгертілген жоқ.
+Репозиторий public. **Атау талабы әлі бөлек:** `java-project-<тегі>-14`;
+тегінің латынша жазылуы расталғанда атауын ауыстыру керек. [GitHub рәсімі](docs/solo-work.md).
 
-## Шектеулер (адал ескерту)
+## Шектеулер
 
-- `emergency` атрибутын шынымен шұғыл жағдайда ғана қою үшін сыртқы жүйе жауап береді. Қозғалтқыш оны тексермейді.
-- Break-glass рұқсаттары аудит журналына жазылады (`AuditedEngine`, SQLite) және `AuditStats.emergencyPermits` арқылы кейін тексеріледі. Журналды кім қарайтыны мен сақтау мерзімі жобаның сыртында қалады.
-- Дәрігер мен науқас арасындағы нақты «емдеу қатынасы» (кімге бекітілген) әзірге бөлім деңгейінде ғана модельденген.
-
-## Іске қосу
-
-```bash
-mvn compile exec:java -Dexec.mainClass=kz.abac.HospitalDemo
-```
-
-## Өзгерістер мен шектеулер
-
-- `docs/security-review.md` — мәселе, бастапқы кодпен салыстыру, семантика, API өзгерісі.
-- `docs/verification/RESULTS.md` — тест санақтары және орындалған командалар.
-- `docs/migration.md` — ескі түбірдегі .java файлдарын Maven құрылымына көшіру.
-- `docs/verification/core-security.patch` — бастапқы негізгі Java кластарына diff.
-- Түпнұсқа репозиторийде жоқ JSON саясаттары мен аудит модульдері осы пакетте жасалды.
-- Бұл консольдік оқу жобасы. UI, аутентификация, желілік API, нақты пациент базасы қосылмаған.
-- `role/device/emergency` сияқты атрибуттардың шынайылығын сыртқы сенімді жүйе растауы тиіс.
-- `NOT(device=unknown)` белгісіз мәндердің бәрін бұғаттамайды; өндірістік whitelist керек болса,
-  `device IN [corporate]` пайдаланыңыз. Аурухана саясаттарында дәл осы шектеу бар.
-- SQLite CRUD оқу үшін ашық; журнал immutable/tamper-proof емес, шифрлау қосылмаған.
-- Batch қатесі кезінде бұған дейін жазылған аудит сақталады; batch атомарлы транзакция емес.
-- Өткен тесттер тексерілген сценарийлерді растайды; барлық ықтимал қатенің жоқтығын дәлелдемейді.
+Бұл — консольдік оқу моделі. Login, UI, желілік API және нақты пациент базасы жоқ.
+`role/device/emergency` атрибуттарының шынайылығын сыртқы жүйе растауы тиіс.
+Шұғыл рұқсаттар аудитке түседі, бірақ emergency белгісін қозғалтқыш өздігінен тексермейді.
+SQLite аудиті өзгермейтін журнал емес: CRUD оқу үшін ашық. Batch бір атомарлы транзакция емес.
+Қорғау мен соңғы бағалауды студент және оқытушы орындайды.

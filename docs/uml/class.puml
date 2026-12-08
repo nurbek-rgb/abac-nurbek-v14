@@ -1,24 +1,111 @@
 @startuml
 skinparam shadowing false
 skinparam classAttributeIconSize 0
-title ABAC — Classes implemented in src/main/java
-interface RuleNode {
-  +evaluateResult(ctx): MatchResult
-  +evaluate(ctx): boolean
+skinparam defaultFontName DejaVu Sans
+skinparam packageStyle rectangle
+title ABAC — core, audit and repository classes (Java 17)
+package "kz.abac" {
+  interface RuleNode {
+    +evaluateResult(ctx: AttributeContext): MatchResult
+    +evaluate(ctx: AttributeContext): boolean
+  }
+  enum MatchResult {
+ TRUE
+ FALSE
+ INDETERMINATE
 }
-enum MatchResult {
-  TRUE
-  FALSE
-  INDETERMINATE
+  enum Effect {
+ PERMIT
+ DENY
+ NOT_APPLICABLE
+ INDETERMINATE
 }
-class ConditionNode {
-  -attribute: String
-  -valueAttribute: String
-  -operator: Operator
+  class ConditionNode {
+    -attribute: String
+    -valueAttribute: String
+    -operator: Operator
+    +evaluateResult(ctx): MatchResult
+  }
+  class AndNode
+  class OrNode
+  class NotNode
+  class AttributeContext {
+    -attributes: Map<String, String>
+    +get(name): Optional<String>
+    +attributes(): Map<String, String>
+    +builder(): Builder
+  }
+  class Policy {
+    -id: String
+    -effect: Effect
+    -condition: RuleNode
+    +evaluate(ctx): Effect
+  }
+  class PolicyEngine {
+    -policies: List<Policy>
+    +evaluate(ctx): Decision
+  }
+  class PolicyLoader {
+    {static} +load(file: Path): List<Policy>
+    {static} +parse(json: String): List<Policy>
+  }
+  class RequestLoader {
+    {static} +load(file: Path): List<AttributeContext>
+  }
+  class Decision <<record>> {
+    +effect(): Effect
+    +policyId(): String
+    +reason(): String
+    +isPermit(): boolean
+  }
+  class BatchEvaluator {
+    -pool: ExecutorService
+    -evaluator: Function<AttributeContext, Decision>
+    +evaluateAll(requests): List<Decision>
+    +close(): void
+  }
 }
-class AndNode
-class OrNode
-class NotNode
+package "kz.abac.audit" {
+  class AuditedEngine {
+    -engine: PolicyEngine
+    -repository: Repository<AuditRecord>
+    -clock: Clock
+    +evaluate(ctx): Decision
+  }
+  class AuditRecord <<record>> {
+    +id(): Long
+    +timestamp(): Instant
+    +attributes(): Map<String, String>
+    +effect(): Effect
+    +policyId(): String
+    +reason(): String
+    +withId(newId): AuditRecord
+  }
+  class AuditStats <<record>> {
+    {static} +from(records): AuditStats
+  }
+  class AuditExporter {
+    {static} +toCsv(records, file): void
+    {static} +toJson(records, file): void
+  }
+}
+package "kz.abac.repo" {
+  interface "Repository<T>" as Repository {
+    +save(record: T): T
+    +findById(id: long): Optional<T>
+    +findAll(): List<T>
+    +deleteById(id: long): boolean
+    +count(): long
+    +findWhere(predicate): List<T>
+  }
+  class InMemoryAuditRepository {
+    -records: Map<Long, AuditRecord>
+  }
+  class SqliteAuditRepository {
+    -connection: Connection
+    +close(): void
+  }
+}
 RuleNode <|.. ConditionNode
 RuleNode <|.. AndNode
 RuleNode <|.. OrNode
@@ -26,62 +113,27 @@ RuleNode <|.. NotNode
 AndNode o-- "1..*" RuleNode : children
 OrNode o-- "1..*" RuleNode : children
 NotNode o-- "1" RuleNode : child
-RuleNode --> MatchResult
-class AttributeContext {
-  -attributes: Map<String,String>
-  +get(name): Optional<String>
-}
-class Policy {
-  -id: String
-  -effect: Effect
-  +evaluate(ctx): Effect
-}
-class PolicyEngine {
-  -policies: List<Policy>
-  +evaluate(ctx): Decision
-}
-class PolicyLoader {
-  +load(path): List<Policy>
-}
-class Decision <<record>>
+RuleNode ..> MatchResult
+RuleNode ..> AttributeContext
 Policy o-- "1" RuleNode
-PolicyEngine o-- "*" Policy
+Policy --> Effect
+PolicyEngine o-- "0..*" Policy
+PolicyEngine ..> Decision
 PolicyLoader ..> Policy : constructs
-PolicyEngine ..> AttributeContext
-PolicyEngine --> Decision
-class BatchEvaluator {
-  -pool: ExecutorService
-  +evaluateAll(requests): List<Decision>
-  +close()
-}
-class AuditedEngine {
-  +evaluate(ctx): Decision
-}
-interface "Repository<T>" as Repository {
-  +save(record): T
-  +findById(id): Optional<T>
-  +findAll(): List<T>
-  +deleteById(id): boolean
-  +findWhere(predicate): List<T>
-}
-class InMemoryAuditRepository
-class SqliteAuditRepository {
-  -connection: Connection
-  +close()
-}
-class AuditRecord <<record>>
-class AuditStats <<record>>
-class AuditExporter
-BatchEvaluator ..> AuditedEngine : Function callback
+RequestLoader ..> AttributeContext : constructs
 AuditedEngine --> PolicyEngine
 AuditedEngine --> Repository : AuditRecord
+AuditedEngine ..> AuditRecord : creates
+BatchEvaluator ..> AuditedEngine : callback in HospitalDemo
 Repository <|.. InMemoryAuditRepository
 Repository <|.. SqliteAuditRepository
-Repository ..> AuditRecord
-AuditStats ..> AuditRecord : Stream
-AuditExporter ..> AuditRecord : CSV / JSON
+InMemoryAuditRepository o-- "0..*" AuditRecord
+SqliteAuditRepository ..> AuditRecord : JDBC mapping
+AuditStats ..> AuditRecord : Stream aggregation
+AuditExporter ..> AuditRecord : serialization
 note bottom of BatchEvaluator
-Callback may also call PolicyEngine directly.
-Helper/entrypoint classes omitted for readability.
+BatchEvaluator and SqliteAuditRepository implement AutoCloseable.
+Entry points, exceptions, nested Builder / Operator and private helpers
+are omitted for readability; see docs/uml/README.md for the full mapping.
 end note
 @enduml

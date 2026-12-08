@@ -1,39 +1,48 @@
-# Жеке жұмыс жоспары және GitHub рәсімі
+# GitHub: жеке жоба, branch және Pull Request
 
-Формат: **соло**. Бір автор зерттеу, модельдеу, код, тест, құжат және қорғауға жауап береді.
-Командалық мүшелер/бөлінген жалған рөлдер көрсетілмейді.
+Репозиторий ашық (public). Бір студенттің жеке жұмысы; басқа авторлардың үлесі ойдан қосылмайды.
+Түзетулер `feat/coursework-compliance` тармағында жасалады, PR арқылы main-ге біріктіріледі.
+`.github/workflows/ci.yml` push/PR кезінде JDK 17 және 21 үшін Maven тексеруін орындайды.
 
-| Кезең | Нәтиже |
-|---|---|
-| 1 | research.md, requirements.md |
-| 2 | UML use-case/class/sequence, SQLite схема |
-| 3 | JSON, RuleNode, deny-overrides, консоль демо |
-| 4 | NOT қауіпсіздігі, аудит/CRUD/Stream/batch, JUnit, README |
-| 5 | defense.md сценарийімен жеке қорғау |
+## Тарихтың шынайылығы
 
-Пакетке нақты репозиторийде жасалмаған commit/branch/PR тарихы қосылған жоқ.
-GitHub-қа жариялау пайдаланушыға қалдырылды. Жүктегенде түбірдегі ескі Java көшірмелерін
-жаңа Maven құрылымымен ауыстыру керек (migration.md).
+Бастапқы main: `fefaa8b`. Ол 38 commit қамтиды, күндері 2026-10-27, 11-06, 11-13,
+11-20 және 11-27 болып бөлінген. Ескі upload/delete атаулары мен даталары өзгертілмейді.
+Бұл сессиядағы жаңа жұмыстар 2026-12-08 күні мағыналы бөліктерге бөлінді:
+Maven құрылымы, JSON саясаттар, build тексеруі, іске қосу, демо, JUnit, CI, UML,
+зерттеу/талаптар, қорғау, нақты тексеру материалдары және README.
 
-Өз компьютеріңіздегі repository үшін ұсынылатын, **бұл сессияда орындалмаған** әрекеттер:
+Жаңа бірнеше commit-тің бір күнде жасалуы оларды бүкіл семестрге таратып көрсетпейді.
+Бұрынғы кезеңдердің маңызын оқытушы нақты diff арқылы бағалайды. GitHub тарихының бар болуы
+барлық баллға кепілдік емес; commit мазмұны мен жобаға қатысу түсіндірілуі тиіс.
 
 ```bash
-git switch -c fix/not-missing-attributes
-# Пакет файлдарын көшіріп, қайталанған ескі Java файлдарын тексеріп алып тастаңыз.
-mvn clean verify
-git add src pom.xml policies.json policies-hospital.json data docs README.md .gitignore run.sh run.bat
-git diff --cached
-git commit -m "Fix missing-attribute negation and complete tested ABAC project"
-git push -u origin fix/not-missing-attributes
+git log --date=short --pretty=format:"%h %ad %s"
+git log --stat
 ```
 
-Содан соң GitHub-та PR ашып, тест есебі мен нақты өзгерістерді сипаттауға болады.
-Бір студент өз PR-ін қарап, кейін біріктіреді. Бұрынғы күндермен commit жасауға немесе
-бір сессиядағы жұмысты бірнеше апта орындалды деп көрсетуге болмайды.
+## Репозиторий атауы
 
-PR сипаттамасының үлгісі:
+Талап: `java-project-<тегі>-14`. Қазіргі атау: `abac-nurbek-v14`.
+Тегінің латынша жазылуы расталғаннан кейін GitHub → Settings → General → Repository name
+ішінде атауды сәйкестендіру керек. Егер тегі Ерғали болса: `java-project-ergali-14`.
+Атау өзгерген соң clone командасы/README badge және жергілікті origin URL жаңартылады.
 
-> Missing attributes previously became true under NOT and could authorize a PERMIT policy.
-> Preserve INDETERMINATE through nested rules, block unresolved DENY policies, and retain
-> valid boolean cases. Complete Maven structure, hospital sample data, SQLite audit CRUD,
-> concurrent batch evaluation and CSV/JSON reports. Validation: see docs/verification/RESULTS.md.
+## Келесі нақты жұмысқа branch/PR
+
+```bash
+git switch main
+git pull --ff-only
+git switch -c feature/policy-validation
+# Нақты өзгеріс жасаңыз, сосын:
+mvn clean verify
+git add src docs
+git commit -m "Validate policy input before evaluation"
+git push -u origin feature/policy-validation
+```
+
+GitHub-та Pull requests → New pull request. PR-де нақты мінез-құлық пен тест нәтижесін
+түсіндіріңіз. CI өткенін қарап, Merge pull request арқылы біріктіріңіз.
+Commit санын сақтау керек болса, осы жобада squash орнына merge commit қолданыңыз.
+Егер суреттегі командалық талап нақты бірнеше студентті көздесе, олардың өз branch/PR
+үлесі қажет; бір адамның PR-і бірнеше адамның жұмысы ретінде көрсетілмейді.

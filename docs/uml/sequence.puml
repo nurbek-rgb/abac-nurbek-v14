@@ -1,27 +1,37 @@
 @startuml
 skinparam shadowing false
-title Missing device under NOT — audited request
-actor Caller
+skinparam defaultFontName DejaVu Sans
+title Audited missing-device request — data/security-policy.json
+actor "Calling code" as Caller
 participant AuditedEngine as Audit
 participant PolicyEngine as Engine
-participant "Policy + RuleNode tree" as Rules
-database "SQLite repository" as DB
-Caller -> Audit : evaluate(ctx without device)
+participant "Policy / RuleNode tree" as Rules
+database SqliteAuditRepository as DB
+note over Caller, Rules
+Precondition: PolicyLoader loaded data/security-policy.json.
+Context has no device attribute. Policy NOT-DEVICE has effect PERMIT.
+end note
+Caller -> Audit : evaluate(ctx)
 Audit -> Engine : evaluate(ctx)
-Engine -> Rules : evaluate(ctx)
+Engine -> Rules : Policy.evaluate(ctx)
 activate Rules
-Rules -> Rules : device EQ unknown = INDETERMINATE
-Rules -> Rules : NOT(INDETERMINATE) = INDETERMINATE
-Rules --> Engine : Effect.INDETERMINATE (PERMIT policy)
+Rules -> Rules : ConditionNode.evaluateResult(ctx)\n= INDETERMINATE
+Rules -> Rules : NotNode.evaluateResult(ctx)\n= NOT(INDETERMINATE) = INDETERMINATE
+Rules --> Engine : Effect.INDETERMINATE
 deactivate Rules
-Engine -> Engine : no proven PERMIT; default DENY
-Engine --> Audit : Decision(DENY, policyId, reason)
-Audit -> DB : save(AuditRecord)
-alt save succeeds
-  DB --> Audit : stored record with ID
-  Audit --> Caller : Decision(DENY)
-else database failure
-  DB --> Audit : AuditException
-  Audit --> Caller : exception (no permission returned)
+Engine -> Engine : no proven PERMIT; unresolvedPermit=NOT-DEVICE
+Engine --> Audit : Decision(DENY, "NOT-DEVICE", reason)
+Audit -> DB : save(new AuditRecord(...))
+alt INSERT succeeds
+  DB -> DB : PreparedStatement.executeUpdate()\nSELECT last_insert_rowid()
+  DB --> Audit : AuditRecord with generated ID
+  Audit --> Caller : Decision(DENY, "NOT-DEVICE", reason)
+else SQLite write fails
+  DB --> Audit : throws AuditException
+  Audit --> Caller : exception propagated
 end
+note over Audit, DB
+No decision is returned until the audit write succeeds.
+The same failure rule applies to a PERMIT decision.
+end note
 @enduml
