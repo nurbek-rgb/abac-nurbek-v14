@@ -1,0 +1,5 @@
+PRAGMA integrity_check: ok
+Rows: 8
+PERMIT: 3
+DENY: 5
+Schema matches docs/db/schema.sql

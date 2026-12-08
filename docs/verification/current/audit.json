@@ -1,0 +1,120 @@
+[ {
+  "id" : 1,
+  "timestamp" : "2026-12-08T12:26:37.964913446Z",
+  "attributes" : {
+    "action" : "read",
+    "device" : "corporate",
+    "emergency" : "false",
+    "record_department" : "icu",
+    "role" : "doctor",
+    "time" : "10:00",
+    "department" : "icu"
+  },
+  "effect" : "PERMIT",
+  "policyId" : "H1",
+  "reason" : "Рұқсат саясаты сәйкес келді: Дәрігер өз бөлімінің жазбасын оқиды"
+}, {
+  "id" : 2,
+  "timestamp" : "2026-12-08T12:26:37.964990687Z",
+  "attributes" : {
+    "action" : "read",
+    "device" : "corporate",
+    "emergency" : "false",
+    "record_department" : "icu",
+    "role" : "nurse",
+    "time" : "10:00",
+    "department" : "icu"
+  },
+  "effect" : "PERMIT",
+  "policyId" : "H2",
+  "reason" : "Рұқсат саясаты сәйкес келді: Мейірбике өз бөлімінің жазбасын жұмыс уақытында оқиды"
+}, {
+  "id" : 3,
+  "timestamp" : "2026-12-08T12:26:37.964922795Z",
+  "attributes" : {
+    "action" : "read",
+    "device" : "corporate",
+    "emergency" : "true",
+    "record_department" : "cardiology",
+    "role" : "doctor",
+    "time" : "03:00",
+    "department" : "icu"
+  },
+  "effect" : "PERMIT",
+  "policyId" : "H3",
+  "reason" : "Рұқсат саясаты сәйкес келді: Дәрігерге шұғыл жағдайда оқу рұқсаты"
+}, {
+  "id" : 4,
+  "timestamp" : "2026-12-08T12:26:37.964916205Z",
+  "attributes" : {
+    "action" : "read",
+    "device" : "corporate",
+    "emergency" : "false",
+    "record_department" : "cardiology",
+    "role" : "doctor",
+    "time" : "10:00",
+    "department" : "icu"
+  },
+  "effect" : "DENY",
+  "policyId" : null,
+  "reason" : "Ешбір саясат сәйкес келмеді (әдепкі тыйым)"
+}, {
+  "id" : 5,
+  "timestamp" : "2026-12-08T12:26:38.005164907Z",
+  "attributes" : {
+    "action" : "read",
+    "device" : "corporate",
+    "emergency" : "false",
+    "record_department" : "icu",
+    "role" : "registrar",
+    "time" : "10:00",
+    "department" : "reception"
+  },
+  "effect" : "DENY",
+  "policyId" : "H5",
+  "reason" : "Тыйым салу саясаты сәйкес келді: Тіркеушіге медициналық жазбаны оқуға тыйым"
+}, {
+  "id" : 6,
+  "timestamp" : "2026-12-08T12:26:38.002699666Z",
+  "attributes" : {
+    "action" : "prescribe",
+    "device" : "corporate",
+    "emergency" : "false",
+    "record_department" : "icu",
+    "role" : "nurse",
+    "time" : "10:00",
+    "department" : "icu"
+  },
+  "effect" : "DENY",
+  "policyId" : "H4",
+  "reason" : "Тыйым салу саясаты сәйкес келді: Мейірбикеге ем тағайындауға тыйым"
+}, {
+  "id" : 7,
+  "timestamp" : "2026-12-08T12:26:37.998537955Z",
+  "attributes" : {
+    "action" : "read",
+    "device" : "corporate",
+    "emergency" : "false",
+    "record_department" : "icu",
+    "role" : "nurse",
+    "time" : "23:00",
+    "department" : "icu"
+  },
+  "effect" : "DENY",
+  "policyId" : null,
+  "reason" : "Ешбір саясат сәйкес келмеді (әдепкі тыйым)"
+}, {
+  "id" : 8,
+  "timestamp" : "2026-12-08T12:26:38.008839915Z",
+  "attributes" : {
+    "emergency" : "false",
+    "role" : "doctor",
+    "department" : "icu",
+    "time" : "10:00",
+    "record_department" : "icu",
+    "action" : "read"
+  },
+  "effect" : "DENY",
+  "policyId" : "H1",
+  "reason" : "PERMIT шарты дәлелденбеді: дерек жеткіліксіз/жарамсыз (fail-closed)"
+} ]
