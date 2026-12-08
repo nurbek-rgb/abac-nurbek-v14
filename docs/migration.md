@@ -1,17 +1,18 @@
-# Ескі құрылымнан көшу
+# Репозиторийді қалпына келтіру
 
-1. Алдымен бар жобаңыздың көшірмесін сақтаңыз. ZIP-ті бөлек папкаға шығарыңыз.
-2. IntelliJ-де ZIP-тен шыққан pom.xml жобасын ашып, тест пен демоны орындаңыз.
-3. Ескі репозиторий түбіріндегі *.java файлдары Maven-де src/main/java және src/test/java
-   ішіне көшірілді. Екі нұсқаны қатар source root деп белгілемеңіз — duplicate class шығады.
-4. Бастапқы тесттер логикасы өзгертілген жоқ. Репозиторийде болмаған модульдер/JSON қосылды.
-5. RuleNode, MatchResult, ConditionNode, AndNode, OrNode, NotNode, Policy, Effect,
-   PolicyEngine файлдарын бірге жаңартыңыз. Тек NotNode.java-ны ауыстыру жеткіліксіз.
-6. RuleNode-ді өзіңіз іске асырған класс болса, boolean evaluate орнына MatchResult
-   evaluateResult іске асырыңыз. Жоқ/жарамсыз дерекке INDETERMINATE беріңіз.
-7. Default working directory — pom.xml тұрған папка. JSON жолдары соған қатысты.
-8. Өз саясатыңыздағы U DENY енді рұқсатты бұғаттайтынын ескеріп, контекстті толық беріңіз.
-9. Дайын JAR ZIP-те dist ішінде. Код өзгерген соң mvn clean package арқылы жаңа JAR жинаңыз;
-   run.sh/run.bat ескі dist JAR-ды пайдаланбас үшін target/*-all.jar-ды dist-ке көшіріңіз.
+2026-12-08 алдында main тармағында Java файлдары `main/`, тесттер `test/` ішінде тұрған.
+Maven стандартты `src/main/java`, `src/test/java` іздейтіндіктен олар жиналмаған.
+`policies.json` жоқ, `policies-hospital.json` өшірілген, ал run.bat жоқ dist JAR-ын іздеген.
 
-ZIP Git тарихын қамтымайды. GitHub-қа жүктеу, repository атауын өзгерту, PR ашу орындалған жоқ.
+Қазіргі құрылым:
+
+- `main/` → `src/main/java/kz/abac/`, пакет атаулары сақталды.
+- `test/` → `src/test/java/kz/abac/`, JUnit тесттері Maven арқылы табылады.
+- H1–H5 саясаттары бұрынғы `5bf59e6` commit-тен қайтарылды.
+- `policies.json` төрт демо сценарийлік саясатпен қайта жасалды; ол NOT семантикасын көрсетеді.
+- run.bat/run.sh енді `target/abac-policy-engine-1.1.0-all.jar` қолданады.
+- Maven Surefire `failIfNoTests=true`: тесттер жоқ build енді сәтті деп саналмайды.
+- Ескі тексеру файлдары тарихи материал ретінде қалды; ағымдағы дәлелдер `verification/current/` ішінде.
+
+Таза clone үшін `mvn clean verify`, кейін `run.bat --hospital` немесе `sh run.sh --hospital`.
+Саясат өзгерісі бірден оқылады; Java код өзгерсе JAR-ды `mvn clean verify` арқылы қайта жинаңыз.
