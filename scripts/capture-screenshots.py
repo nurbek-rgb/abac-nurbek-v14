@@ -20,7 +20,7 @@ CASES = [
 ]
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get('ABAC_CHROMIUM'), args=['--no-sandbox'])
-    page = browser.new_page(viewport={'width': 1500, 'height': 1100}, device_scale_factor=1)
+    page = browser.new_page(viewport={'width': 1500, 'height': 200}, device_scale_factor=1)
     for stem, title, command in CASES:
         log = (LOGS / (stem + '.txt')).read_text(encoding='utf-8')
         if stem == 'maven-verify':

@@ -37,6 +37,7 @@ java -jar target/abac-policy-engine-1.1.0-all.jar
 sh run.sh --hospital
 ```
 
+- `mvn compile exec:java -Dexec.mainClass=kz.abac.HospitalDemo` да сәтті орындалды.
 - Негізгі демо: 6 сценарий; device жоқ соңғы сұраныс DENY.
 - Аурухана демосы: 8 сұраныс, 3 PERMIT, 5 DENY; H3 = 1.
 - SQLite: 8 жазба; `PRAGMA integrity_check` → `ok`; schema.sql-мен сәйкестігі тексерілді.
